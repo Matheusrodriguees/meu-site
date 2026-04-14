@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Automação Inteligente na Gestão de Materiais</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --azul-principal: #2563eb;
+            --azul-escuro: #1e40af;
+            --azul-profundo: #1e3a8a;
+            --azul-capa: #1a365d;
+            --cinza-claro: #f1f5f9;
+            --cinza-fundo: #f8fafc;
+            --verde-sucesso: #10b981;
+            --amarelo-destaque: #f59e0b;
+            --vermelho-alerta: #dc2626;
+            --texto-escuro: #1e293b;
+            --texto-claro: #64748b;
+        }
+
+        html, body {
+            font-family: 'Segoe UI', 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0f172a;
+            overflow: hidden;
+            color: var(--texto-escuro);
+            width: 100%;
+            height: 100%;
+            position: fixed;
+        }
+
+        .presentation-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .slide {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: none;
+            padding: 5vh 5vw;
+            opacity: 0;
+            transition: opacity 0.6s ease-in-out;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+        }
+
+        /* ===== SLIDE 1 - CAPA ===== */
+        .slide-capa {
+            background: linear-gradient(135deg, var(--azul-capa) 0%, var(--azul-profundo) 100%);
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            padding: 20px;
+        }
+
+        .slide-capa::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 60vw;
+            height: 60vw;
+            max-width: 600px;
+            max-height: 600px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 50%;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .slide-capa::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 40vw;
+            height: 40vw;
+            max-width: 400px;
+            max-height: 400px;
+            background: rgba(255,255,255,0.02);
+            border-radius: 50%;
+            animation: float 15s infinite ease-in-out reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(30px, -30px) scale(1.1); }
+        }
+
+        .capa-content {
+            position: relative;
+            z-index: 10;
+            animation: fadeInUp 1s ease-out;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .capa-icon {
+            font-size: clamp(50px, 10vw, 80px);
+            margin-bottom: 3vh;
+            opacity: 0.9;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .capa-titulo {
+            font-size: clamp(28px, 5vw, 56px);
+            font-weight: 700;
+            color: white;
+            margin-bottom: 2vh;
+            letter-spacing: -1px;
+            line-height: 1.2;
+        }
+
+        .capa-subtitulo {
+            font-size: clamp(16px, 2.5vw, 28px);
+            font-weight: 300;
+            color: rgba(255,255,255,0.8);
+            margin-bottom: 5vh;
+            padding: 0 20px;
+        }
+
+        .capa-footer {
+            position: absolute;
+            bottom: 3vh;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: rgba(255,255,255,0.6);
+            font-size: clamp(12px, 1.5vw, 14px);
+            padding: 0 20px;
+        }
+
+        /* ===== SLIDES DE CONTEÚDO ===== */
+        .slide-content {
+            background: white;
+            min-height: 100vh;
+        }
+
+        .slide-header {
+            margin-bottom: 4vh;
+            border-bottom: 3px solid var(--azul-principal);
+            padding-bottom: 2vh;
+            flex-shrink: 0;
+        }
+
+        .slide-titulo {
+            font-size: clamp(24px, 4vw, 42px);
+            font-weight: 700;
+            color: var(--azul-escuro);
+            margin-bottom: 1vh;
+            line-height: 1.2;
+        }
+
+        .slide-subtitulo {
+            font-size: clamp(14px, 2vw, 20px);
+            color: var(--texto-claro);
+            font-weight: 400;
+        }
+
+        /* ===== GRID DE CARDS ===== */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 3vh;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .card {
+            background: var(--cinza-fundo);
+            border-radius: 16px;
+            padding: clamp(20px, 3vh, 35px);
+            border-left: 5px solid var(--azul-principal);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .card-alert {
+            border-left-color: var(--vermelho-alerta);
+            background: linear-gradient(135deg, #fef2f2 0%, var(--cinza-fundo) 100%);
+        }
+
+        .card-success {
+            border-left-color: var(--verde-sucesso);
+            background: linear-gradient(135deg, #f0fdf4 0%, var(--cinza-fundo) 100%);
+        }
+
+        .card-icon {
+            font-size: clamp(30px, 4vw, 40px);
+            margin-bottom: 2vh;
+        }
+
+        .card-titulo {
+            font-size: clamp(18px, 2.5vw, 24px);
+            font-weight: 700;
+            color: var(--texto-escuro);
+            margin-bottom: 1vh;
+        }
+
+        .card-texto {
+            font-size: clamp(14px, 1.8vw, 17px);
+            color: var(--texto-claro);
+            line-height: 1.6;
+        }
+
+        /* ===== DIAGRAMA DE IMPACTO ===== */
+        .impacto-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            gap: 3vh;
+        }
+
+        .impacto-central {
+            width: clamp(80px, 12vw, 120px);
+            height: clamp(80px, 12vw, 120px);
+            background: var(--vermelho-alerta);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(40px, 6vw, 60px);
+            color: white;
+            box-shadow: 0 10px 30px rgba(220, 38, 38, 0.3);
+            animation: pulse 2s infinite;
+            flex-shrink: 0;
+        }
+
+        .impacto-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2vh;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .impacto-item {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: clamp(15px, 2vh, 25px);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .impacto-item:hover {
+            border-color: var(--vermelho-alerta);
+            transform: scale(1.05);
+        }
+
+        .impacto-item-icone {
+            font-size: clamp(25px, 3vw, 35px);
+            margin-bottom: 1vh;
+        }
+
+        .impacto-item-titulo {
+            font-size: clamp(14px, 1.8vw, 18px);
+            font-weight: 700;
+            color: var(--texto-escuro);
+        }
+
+        .impacto-texto {
+            margin-top: 2vh;
+            color: var(--texto-claro);
+            font-size: clamp(14px, 1.8vw, 18px);
+            text-align: center;
+            max-width: 800px;
+        }
+
+        /* ===== SLIDE SOLUÇÃO ===== */
+        .slide-solucao {
+            background: linear-gradient(135deg, var(--azul-escuro) 0%, var(--azul-profundo) 100%);
+            color: white;
+        }
+
+        .slide-solucao .slide-titulo {
+            color: white;
+            border-bottom-color: rgba(255,255,255,0.3);
+        }
+
+        .solucao-central {
+            text-align: center;
+            margin: 3vh 0;
+        }
+
+        .solucao-icone {
+            font-size: clamp(60px, 10vw, 100px);
+            margin-bottom: 2vh;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .solucao-destaque {
+            background: var(--amarelo-destaque);
+            color: var(--azul-profundo);
+            padding: clamp(15px, 2vh, 25px) clamp(20px, 3vw, 40px);
+            border-radius: 12px;
+            font-size: clamp(16px, 2.5vw, 22px);
+            font-weight: 700;
+            display: inline-block;
+            margin: 2vh 0;
+            box-shadow: 0 10px 30px rgba(245, 158, 11, 0.3);
+            max-width: 90%;
+        }
+
+        .pilares-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3vh;
+            margin-top: 3vh;
+        }
+
+        .pilar {
+            background: rgba(255,255,255,0.95);
+            color: var(--texto-escuro);
+            padding: clamp(20px, 3vh, 30px);
+            border-radius: 16px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .pilar:hover {
+            transform: translateY(-10px);
+        }
+
+        .pilar-icone {
+            font-size: clamp(30px, 4vw, 40px);
+            margin-bottom: 1.5vh;
+        }
+
+        .pilar-titulo {
+            font-size: clamp(16px, 2.2vw, 20px);
+            font-weight: 700;
+            margin-bottom: 1vh;
+        }
+
+        .pilar-desc {
+            color: var(--texto-claro);
+            font-size: clamp(13px, 1.6vw, 16px);
+        }
+
+        /* ===== FLUXO DE PROCESSO ===== */
+        .fluxo-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            flex: 1;
+            gap: 2vh;
+            min-height: 0;
+        }
+
+        .fluxo-etapa {
+            flex: 1;
+            background: linear-gradient(135deg, #eff6ff 0%, white 100%);
+            border: 2px solid #dbeafe;
+            border-radius: 16px;
+            padding: clamp(15px, 2vh, 30px) clamp(10px, 1.5vw, 25px);
+            text-align: center;
+            position: relative;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        .fluxo-etapa:hover {
+            border-color: var(--azul-principal);
+            transform: scale(1.02);
+            z-index: 10;
+        }
+
+        .fluxo-etapa:not(:last-child)::after {
+            content: '→';
+            position: absolute;
+            right: -3vh;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: clamp(20px, 3vw, 30px);
+            color: var(--azul-principal);
+            font-weight: bold;
+        }
+
+        .fluxo-numero {
+            width: clamp(30px, 4vw, 40px);
+            height: clamp(30px, 4vw, 40px);
+            background: var(--azul-principal);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin: 0 auto 1.5vh;
+            font-size: clamp(14px, 2vw, 18px);
+            flex-shrink: 0;
+        }
+
+        .fluxo-icone {
+            font-size: clamp(25px, 3.5vw, 35px);
+            margin-bottom: 1.5vh;
+        }
+
+        .fluxo-titulo {
+            font-size: clamp(14px, 2vw, 18px);
+            font-weight: 700;
+            color: var(--texto-escuro);
+            margin-bottom: 1vh;
+        }
+
+        .fluxo-desc {
+            font-size: clamp(12px, 1.5vw, 14px);
+            color: var(--texto-claro);
+            line-height: 1.5;
+        }
+
+        /* ===== DIFERENCIAIS ===== */
+        .diferenciais-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 3vh;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .diferencial-card {
+            background: white;
+            border-radius: 20px;
+            padding: clamp(20px, 3vh, 40px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            justify-content: center;
+        }
+
+        .diferencial-card:hover {
+            border-color: var(--azul-principal);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(37, 99, 235, 0.15);
+        }
+
+        .diferencial-icone {
+            width: clamp(60px, 8vw, 80px);
+            height: clamp(60px, 8vw, 80px);
+            background: linear-gradient(135deg, var(--azul-principal) 0%, var(--azul-escuro) 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(30px, 4vw, 40px);
+            margin-bottom: 2vh;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .diferencial-titulo {
+            font-size: clamp(18px, 2.5vw, 24px);
+            font-weight: 700;
+            color: var(--texto-escuro);
+            margin-bottom: 1.5vh;
+        }
+
+        .diferencial-texto {
+            font-size: clamp(13px, 1.8vw, 16px);
+            color: var(--texto-claro);
+            line-height: 1.6;
+        }
+
+        .badge-inovacao {
+            position: absolute;
+            top: 3vh;
+            right: 3vw;
+            background: var(--verde-sucesso);
+            color: white;
+            padding: 1vh 2vw;
+            border-radius: 20px;
+            font-size: clamp(10px, 1.2vw, 12px);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            z-index: 100;
+        }
+
+        /* ===== RESULTADOS E EVOLUÇÃO ===== */
+        .resultados-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4vh;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .resultados-coluna {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .coluna-titulo {
+            font-size: clamp(20px, 3vw, 28px);
+            font-weight: 700;
+            margin-bottom: 3vh;
+            display: flex;
+            align-items: center;
+            gap: 1.5vh;
+        }
+
+        .coluna-titulo-icon {
+            font-size: clamp(25px, 3.5vw, 35px);
+        }
+
+        .resultado-item {
+            display: flex;
+            align-items: center;
+            gap: 2vh;
+            padding: clamp(12px, 2vh, 20px);
+            background: var(--cinza-fundo);
+            border-radius: 12px;
+            margin-bottom: 1.5vh;
+            transition: all 0.3s ease;
+        }
+
+        .resultado-item:hover {
+            background: #e0f2fe;
+            transform: translateX(10px);
+        }
+
+        .resultado-icon {
+            font-size: clamp(20px, 3vw, 30px);
+            width: clamp(30px, 4vw, 50px);
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .resultado-texto {
+            font-size: clamp(14px, 2vw, 18px);
+            color: var(--texto-escuro);
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .linha-tempo {
+            display: flex;
+            align-items: center;
+            margin-top: 2vh;
+            padding: 2vh;
+            background: linear-gradient(90deg, #dbeafe 0%, #eff6ff 100%);
+            border-radius: 12px;
+        }
+
+        .linha-tempo-content {
+            display: flex;
+            align-items: center;
+            gap: 8vw;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .linha-tempo-ponto {
+            text-align: center;
+        }
+
+        .linha-tempo-dot {
+            width: clamp(15px, 2vw, 20px);
+            height: clamp(15px, 2vw, 20px);
+            border-radius: 50%;
+            margin: 0 auto 1vh;
+        }
+
+        .linha-tempo-texto {
+            font-size: clamp(12px, 1.5vw, 14px);
+            font-weight: 600;
+        }
+
+        /* ===== SLIDE FINAL ===== */
+        .slide-final {
+            background: linear-gradient(135deg, var(--azul-profundo) 0%, #0f172a 100%);
+            color: white;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 5vh 5vw;
+        }
+
+        .slide-final-titulo {
+            font-size: clamp(24px, 4vw, 36px);
+            font-weight: 300;
+            opacity: 0.9;
+            margin-bottom: 3vh;
+        }
+
+        .impacto-financeiro-box {
+            background: var(--amarelo-destaque);
+            color: var(--azul-profundo);
+            padding: clamp(25px, 4vh, 40px) clamp(30px, 5vw, 60px);
+            border-radius: 20px;
+            margin: 3vh 0;
+            box-shadow: 0 20px 60px rgba(245, 158, 11, 0.3);
+            animation: pulse 2s infinite;
+            max-width: 90%;
+        }
+
+        .impacto-valor {
+            font-size: clamp(36px, 8vw, 72px);
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 1vh;
+        }
+
+        .impacto-label {
+            font-size: clamp(18px, 3vw, 24px);
+            font-weight: 600;
+            opacity: 0.9;
+        }
+
+        .impacto-sublabel {
+            font-size: clamp(12px, 2vw, 16px);
+            margin-top: 1vh;
+            opacity: 0.8;
+        }
+
+        .boxes-impacto {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3vh;
+            margin: 4vh 0;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .box-impacto {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: clamp(15px, 2.5vh, 25px);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .box-impacto-icone {
+            font-size: clamp(25px, 3.5vw, 35px);
+            margin-bottom: 1vh;
+        }
+
+        .box-impacto-texto {
+            font-size: clamp(13px, 1.8vw, 16px);
+            font-weight: 600;
+        }
+
+        .conclusao-box {
+            margin-top: 4vh;
+            padding-top: 3vh;
+            border-top: 2px solid rgba(255,255,255,0.2);
+            max-width: 90%;
+        }
+
+        .conclusao-titulo {
+            font-size: clamp(20px, 3.5vw, 32px);
+            font-weight: 300;
+            letter-spacing: 3px;
+            margin-bottom: 2vh;
+            line-height: 1.4;
+        }
+
+        .conclusao-sub {
+            font-size: clamp(16px, 2.5vw, 20px);
+            opacity: 0.8;
+            font-style: italic;
+        }
+
+        .slide-final-footer {
+            position: absolute;
+            bottom: 3vh;
+            left: 0;
+            right: 0;
+            text-align: center;
+            opacity: 0.6;
+            font-size: clamp(12px, 1.5vw, 14px);
+            padding: 0 20px;
+        }
+
+        /* ===== NAVEGAÇÃO ===== */
+        .navegacao {
+            position: fixed;
+            bottom: 3vh;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 2vw;
+            z-index: 1000;
+            background: rgba(255,255,255,0.95);
+            padding: 1.5vh 3vw;
+            border-radius: 50px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .nav-btn {
+            width: clamp(40px, 6vw, 45px);
+            height: clamp(40px, 6vw, 45px);
+            border: none;
+            background: var(--azul-principal);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: clamp(16px, 2.5vw, 18px);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .nav-btn:hover {
+            background: var(--azul-escuro);
+            transform: scale(1.1);
+        }
+
+        .nav-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .slide-counter {
+            display: flex;
+            align-items: center;
+            padding: 0 2vw;
+            font-weight: 600;
+            color: var(--texto-escuro);
+            font-size: clamp(14px, 2vw, 16px);
+            white-space: nowrap;
+        }
+
+        .indicadores {
+            position: fixed;
+            right: 3vw;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5vh;
+            z-index: 1000;
+        }
+
+        .indicador {
+            width: clamp(10px, 1.5vw, 12px);
+            height: clamp(10px, 1.5vw, 12px);
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .indicador.active {
+            background: var(--azul-principal);
+            border-color: white;
+            transform: scale(1.3);
+        }
+
+        .indicador:hover {
+            background: var(--azul-principal);
+        }
+
+        /* ===== ANIMAÇÕES ===== */
+        .slide.active .card,
+        .slide.active .fluxo-etapa,
+        .slide.active .diferencial-card,
+        .slide.active .resultado-item,
+        .slide.active .impacto-item,
+        .slide.active .pilar {
+            animation: slideInUp 0.6s ease-out forwards;
+            opacity: 0;
+        }
+
+        .slide.active .card:nth-child(1) { animation-delay: 0.1s; }
+        .slide.active .card:nth-child(2) { animation-delay: 0.2s; }
+        .slide.active .card:nth-child(3) { animation-delay: 0.3s; }
+        .slide.active .card:nth-child(4) { animation-delay: 0.4s; }
+        .slide.active .fluxo-etapa:nth-child(1) { animation-delay: 0.1s; }
+        .slide.active .fluxo-etapa:nth-child(2) { animation-delay: 0.2s; }
+        .slide.active .fluxo-etapa:nth-child(3) { animation-delay: 0.3s; }
+        .slide.active .fluxo-etapa:nth-child(4) { animation-delay: 0.4s; }
+        .slide.active .diferencial-card:nth-child(1) { animation-delay: 0.1s; }
+        .slide.active .diferencial-card:nth-child(2) { animation-delay: 0.2s; }
+        .slide.active .diferencial-card:nth-child(3) { animation-delay: 0.3s; }
+        .slide.active .diferencial-card:nth-child(4) { animation-delay: 0.4s; }
+        .slide.active .resultado-item:nth-child(1) { animation-delay: 0.1s; }
+        .slide.active .resultado-item:nth-child(2) { animation-delay: 0.2s; }
+        .slide.active .resultado-item:nth-child(3) { animation-delay: 0.3s; }
+        .slide.active .resultado-item:nth-child(4) { animation-delay: 0.4s; }
+        .slide.active .impacto-item:nth-child(1) { animation-delay: 0.1s; }
+        .slide.active .impacto-item:nth-child(2) { animation-delay: 0.2s; }
+        .slide.active .impacto-item:nth-child(3) { animation-delay: 0.3s; }
+        .slide.active .impacto-item:nth-child(4) { animation-delay: 0.4s; }
+        .slide.active .impacto-item:nth-child(5) { animation-delay: 0.5s; }
+        .slide.active .pilar:nth-child(1) { animation-delay: 0.1s; }
+        .slide.active .pilar:nth-child(2) { animation-delay: 0.2s; }
+        .slide.active .pilar:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ===== RESPONSIVIDADE ===== */
+
+        /* Tablets e telas médias */
+        @media (max-width: 1024px) {
+            .slide {
+                padding: 4vh 4vw;
+            }
+
+            .cards-grid,
+            .diferenciais-grid {
+                gap: 2vh;
+            }
+
+            .impacto-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .impacto-item:last-child {
+                grid-column: span 2;
+                justify-self: center;
+                max-width: 50%;
+            }
+        }
+
+        /* Tablets pequenos e grandes smartphones */
+        @media (max-width: 768px) {
+            .slide {
+                padding: 3vh 4vw;
+            }
+
+            .slide-header {
+                margin-bottom: 3vh;
+            }
+
+            .cards-grid,
+            .diferenciais-grid {
+                grid-template-columns: 1fr;
+                gap: 2vh;
+            }
+
+            .card,
+            .diferencial-card {
+                padding: 20px;
+            }
+
+            .fluxo-container {
+                flex-direction: column;
+                gap: 3vh;
+            }
+
+            .fluxo-etapa {
+                width: 100%;
+            }
+
+            .fluxo-etapa:not(:last-child)::after {
+                content: '↓';
+                right: 50%;
+                top: 100%;
+                transform: translateX(50%);
+                margin-top: 0.5vh;
+            }
+
+            .pilares-container {
+                grid-template-columns: 1fr;
+                gap: 2vh;
+            }
+
+            .resultados-container {
+                grid-template-columns: 1fr;
+                gap: 3vh;
+            }
+
+            .impacto-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .impacto-item:last-child {
+                grid-column: span 2;
+                max-width: 100%;
+            }
+
+            .boxes-impacto {
+                grid-template-columns: 1fr;
+                gap: 2vh;
+            }
+
+            .badge-inovacao {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin-bottom: 2vh;
+                align-self: flex-end;
+            }
+
+            .navegacao {
+                padding: 1.2vh 4vw;
+                bottom: 2vh;
+            }
+
+            .indicadores {
+                right: 2vw;
+                gap: 1vh;
+            }
+        }
+
+        /* Smartphones */
+        @media (max-width: 480px) {
+            .slide {
+                padding: 2.5vh 4vw;
+            }
+
+            .capa-titulo {
+                font-size: 26px;
+            }
+
+            .capa-subtitulo {
+                font-size: 16px;
+            }
+
+            .slide-titulo {
+                font-size: 22px;
+            }
+
+            .slide-subtitulo {
+                font-size: 14px;
+            }
+
+            .card-titulo,
+            .diferencial-titulo {
+                font-size: 18px;
+            }
+
+            .card-texto,
+            .diferencial-texto {
+                font-size: 14px;
+            }
+
+            .impacto-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .impacto-item:last-child {
+                grid-column: span 1;
+            }
+
+            .impacto-central {
+                width: 70px;
+                height: 70px;
+                font-size: 35px;
+            }
+
+            .solucao-destaque {
+                font-size: 15px;
+                padding: 15px 20px;
+            }
+
+            .impacto-valor {
+                font-size: 32px;
+            }
+
+            .impacto-label {
+                font-size: 18px;
+            }
+
+            .conclusao-titulo {
+                font-size: 18px;
+                letter-spacing: 2px;
+            }
+
+            .navegacao {
+                width: 90%;
+                justify-content: center;
+            }
+
+            .slide-counter {
+                padding: 0 3vw;
+            }
+        }
+
+        /* Telas muito pequenas */
+        @media (max-width: 360px) {
+            .capa-titulo {
+                font-size: 22px;
+            }
+
+            .slide-titulo {
+                font-size: 20px;
+            }
+
+            .card {
+                padding: 15px;
+            }
+
+            .fluxo-etapa {
+                padding: 15px;
+            }
+        }
+
+        /* Telas grandes (4K e ultrawide) */
+        @media (min-width: 1920px) {
+            .slide {
+                padding: 6vh 8vw;
+            }
+
+            .capa-titulo {
+                font-size: 72px;
+            }
+
+            .capa-subtitulo {
+                font-size: 32px;
+            }
+
+            .slide-titulo {
+                font-size: 48px;
+            }
+
+            .cards-grid,
+            .diferenciais-grid {
+                gap: 4vh;
+                max-width: 1400px;
+                align-self: center;
+                width: 100%;
+            }
+
+            .fluxo-container {
+                max-width: 1400px;
+                align-self: center;
+                width: 100%;
+            }
+
+            .resultados-container {
+                max-width: 1400px;
+                align-self: center;
+                width: 100%;
+            }
+        }
+
+        /* Orientação paisagem em mobile */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .slide {
+                padding: 3vh 5vw;
+            }
+
+            .slide-capa {
+                justify-content: flex-start;
+                padding-top: 8vh;
+            }
+
+            .capa-icon {
+                font-size: 40px;
+                margin-bottom: 2vh;
+            }
+
+            .capa-titulo {
+                font-size: 28px;
+            }
+
+            .capa-subtitulo {
+                font-size: 16px;
+            }
+
+            .cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .card {
+                padding: 15px;
+            }
+
+            .card-icon {
+                font-size: 25px;
+            }
+
+            .diferenciais-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .diferencial-card {
+                padding: 20px;
+            }
+
+            .pilares-container {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .pilar {
+                padding: 15px;
+            }
+
+            .resultados-container {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .navegacao {
+                bottom: 2vh;
+                padding: 1vh 3vw;
+            }
+        }
+
+        /* Ajustes para altura mínima */
+        @media (max-height: 700px) {
+            .slide-header {
+                margin-bottom: 2vh;
+            }
+
+            .card {
+                padding: 15px;
+            }
+
+            .resultado-item {
+                padding: 10px;
+                margin-bottom: 1vh;
+            }
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <div class="presentation-container">
+
+        <!-- SLIDE 1: CAPA -->
+        <div class="slide slide-capa active" data-slide="1">
+            <div class="capa-content">
+                <div class="capa-icon">🤖</div>
+                <h1 class="capa-titulo">Automação Inteligente<br>na Gestão de Materiais</h1>
+                <p class="capa-subtitulo">Robô de Saneamento e Padronização de Dados no SAP</p>
+            </div>
+            <div class="capa-footer">
+                Área de Materiais e Compras | 2024
+            </div>
+        </div>
+
+        <!-- SLIDE 2: CENÁRIO ATUAL -->
+        <div class="slide slide-content" data-slide="2">
+            <div class="slide-header">
+                <h2 class="slide-titulo">O Desafio: Base de Materiais Desorganizada</h2>
+                <p class="slide-subtitulo">Cenário atual e principais problemas identificados</p>
+            </div>
+            <div class="cards-grid">
+                <div class="card card-alert">
+                    <div class="card-icon">🔴</div>
+                    <h3 class="card-titulo">Materiais Duplicados</h3>
+                    <p class="card-texto">Materiais cadastrados múltiplas vezes com códigos diferentes, gerando confusão e desperdício</p>
+                </div>
+                <div class="card card-alert">
+                    <div class="card-icon">🔴</div>
+                    <h3 class="card-titulo">Descrições Inconsistentes</h3>
+                    <p class="card-texto">Padronização ausente dificultando buscas e análises de similaridade entre itens</p>
+                </div>
+                <div class="card card-alert">
+                    <div class="card-icon">🔴</div>
+                    <h3 class="card-titulo">Dificuldade nas Compras</h3>
+                    <p class="card-texto">Processo de compras demorado devido à falta de clareza na base de dados</p>
+                </div>
+                <div class="card card-alert">
+                    <div class="card-icon">🔴</div>
+                    <h3 class="card-titulo">Risco de Estoque Obsoleto</h3>
+                    <p class="card-texto">Falta de visibilidade real dos itens disponíveis levando a compras desnecessárias</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: IMPACTOS -->
+        <div class="slide slide-content" data-slide="3">
+            <div class="slide-header">
+                <h2 class="slide-titulo">Impactos no Negócio</h2>
+                <p class="slide-subtitulo">Consequências diretas dos problemas na base de materiais</p>
+            </div>
+            <div class="impacto-container">
+                <div class="impacto-central">⚠️</div>
+                <div class="impacto-grid">
+                    <div class="impacto-item">
+                        <div class="impacto-item-icone">🔄</div>
+                        <div class="impacto-item-titulo">Retrabalho Constante</div>
+                    </div>
+                    <div class="impacto-item">
+                        <div class="impacto-item-icone">📉</div>
+                        <div class="impacto-item-titulo">Baixa Aderência a Contratos</div>
+                    </div>
+                    <div class="impacto-item">
+                        <div class="impacto-item-icone">❌</div>
+                        <div class="impacto-item-titulo">Compras Incorretas</div>
+                    </div>
+                    <div class="impacto-item">
+                        <div class="impacto-item-icone">📊</div>
+                        <div class="impacto-item-titulo">Dados Não Confiáveis</div>
+                    </div>
+                    <div class="impacto-item">
+                        <div class="impacto-item-icone">📦</div>
+                        <div class="impacto-item-titulo">Estoque Descontrolado</div>
+                    </div>
+                </div>
+                <p class="impacto-texto">
+                    Cada problema gera <strong>custos ocultos</strong> e <strong>retrabalho operacional</strong> significativo
+                </p>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: A SOLUÇÃO -->
+        <div class="slide slide-solucao" data-slide="4">
+            <div class="slide-header">
+                <h2 class="slide-titulo">A Solução: Robô de Saneamento SAP</h2>
+                <p class="slide-subtitulo" style="color: rgba(255,255,255,0.8);">Automação inteligente para gestão de materiais</p>
+            </div>
+            <div class="solucao-central">
+                <div class="solucao-icone">🤖</div>
+                <div class="solucao-destaque">
+                    Automação completa da padronização e limpeza da base de materiais
+                </div>
+            </div>
+            <div class="pilares-container">
+                <div class="pilar">
+                    <div class="pilar-icone">🧹</div>
+                    <div class="pilar-titulo">Limpeza</div>
+                    <div class="pilar-desc">Eliminação de duplicidades</div>
+                </div>
+                <div class="pilar">
+                    <div class="pilar-icone">📋</div>
+                    <div class="pilar-titulo">Padronização</div>
+                    <div class="pilar-desc">Descrições uniformes</div>
+                </div>
+                <div class="pilar">
+                    <div class="pilar-icone">✅</div>
+                    <div class="pilar-titulo">Qualidade</div>
+                    <div class="pilar-desc">Dados confiáveis</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: COMO FUNCIONA -->
+        <div class="slide slide-content" data-slide="5">
+            <div class="slide-header">
+                <h2 class="slide-titulo">Como Funciona o Robô</h2>
+                <p class="slide-subtitulo">Processo automatizado de saneamento de dados</p>
+            </div>
+            <div class="fluxo-container">
+                <div class="fluxo-etapa">
+                    <div class="fluxo-numero">1</div>
+                    <div class="fluxo-icone">🔍</div>
+                    <div class="fluxo-titulo">Identificação</div>
+                    <div class="fluxo-desc">Duplicidades detectadas via algoritmo inteligente</div>
+                </div>
+                <div class="fluxo-etapa">
+                    <div class="fluxo-numero">2</div>
+                    <div class="fluxo-icone">📝</div>
+                    <div class="fluxo-titulo">Padronização</div>
+                    <div class="fluxo-desc">Descrições uniformizadas conforme regras de negócio</div>
+                </div>
+                <div class="fluxo-etapa">
+                    <div class="fluxo-numero">3</div>
+                    <div class="fluxo-icone">🔧</div>
+                    <div class="fluxo-titulo">Correção</div>
+                    <div class="fluxo-desc">Inconsistências corrigidas automaticamente</div>
+                </div>
+                <div class="fluxo-etapa">
+                    <div class="fluxo-numero">4</div>
+                    <div class="fluxo-icone">🎯</div>
+                    <div class="fluxo-titulo">Tratamento</div>
+                    <div class="fluxo-desc">Cadastros genéricos eliminados</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: DIFERENCIAL -->
+        <div class="slide slide-content" data-slide="6" style="position: relative;">
+            <div class="badge-inovacao">Inovação Interna</div>
+            <div class="slide-header">
+                <h2 class="slide-titulo">Por Que Essa Solução é Diferente?</h2>
+                <p class="slide-subtitulo">Diferenciais competitivos da automação desenvolvida</p>
+            </div>
+            <div class="diferenciais-grid">
+                <div class="diferencial-card">
+                    <div class="diferencial-icone">💡</div>
+                    <h3 class="diferencial-titulo">100% Interna</h3>
+                    <p class="diferencial-texto">Desenvolvida pela equipe interna, sem dependência de consultorias ou fornecedores externos</p>
+                </div>
+                <div class="diferencial-card">
+                    <div class="diferencial-icone">💰</div>
+                    <h3 class="diferencial-titulo">Custo Zero</h3>
+                    <p class="diferencial-texto">Sem investimento em licenças adicionais ou custos recorrentes de manutenção</p>
+                </div>
+                <div class="diferencial-card">
+                    <div class="diferencial-icone">📈</div>
+                    <h3 class="diferencial-titulo">Alta Escalabilidade</h3>
+                    <p class="diferencial-texto">Pode ser expandida para outros processos e módulos SAP conforme necessidade</p>
+                </div>
+                <div class="diferencial-card">
+                    <div class="diferencial-icone">⚡</div>
+                    <h3 class="diferencial-titulo">Aplicação Direta</h3>
+                    <p class="diferencial-texto">Resultados imediatos na operação diária sem curva de aprendizado complexa</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: RESULTADOS E EVOLUÇÃO -->
+        <div class="slide slide-content" data-slide="7">
+            <div class="slide-header">
+                <h2 class="slide-titulo">Resultados Alcançados e Próximos Passos</h2>
+                <p class="slide-subtitulo">Impacto operacional e evolução do processo</p>
+            </div>
+            <div class="resultados-container">
+                <div class="resultados-coluna">
+                    <div class="coluna-titulo" style="color: var(--verde-sucesso);">
+                        <span class="coluna-titulo-icon">✅</span>
+                        Resultados Entregues
+                    </div>
+                    <div class="resultado-item">
+                        <div class="resultado-icon">📉</div>
+                        <div class="resultado-texto">Redução drástica de duplicidade na base</div>
+                    </div>
+                    <div class="resultado-item">
+                        <div class="resultado-icon">🧹</div>
+                        <div class="resultado-texto">Base mais limpa e confiável</div>
+                    </div>
+                    <div class="resultado-item">
+                        <div class="resultado-icon">📦</div>
+                        <div class="resultado-texto">Melhor controle de estoque</div>
+                    </div>
+                    <div class="resultado-item">
+                        <div class="resultado-icon">⚡</div>
+                        <div class="resultado-texto">Maior eficiência nas compras</div>
+                    </div>
+                </div>
+                <div class="resultados-coluna">
+                    <div class="coluna-titulo" style="color: var(--azul-principal);">
+                        <span class="coluna-titulo-icon">🚀</span>
+                        Evolução: Robô de Compras
+                    </div>
+                    <div class="resultado-item">
+                        <div class="resultado-icon">📧</div>
+                        <div class="resultado-texto">Envio automatizado para fornecedores</div>
+                    </div>
+                    <div class="resultado-item">
+                        <div class="resultado-icon">📊</div>
+                        <div class="resultado-texto">Cotações mais assertivas</div>
+                    </div>
+                    <div class="resultado-item">
+                        <div class="resultado-icon">⏱️</div>
+                        <div class="resultado-texto">Ciclo de compra acelerado</div>
+                    </div>
+                    <div class="linha-tempo">
+                        <div class="linha-tempo-content">
+                            <div class="linha-tempo-ponto">
+                                <div class="linha-tempo-dot" style="background: var(--verde-sucesso);"></div>
+                                <div class="linha-tempo-texto">Fase 1<br>Saneamento</div>
+                            </div>
+                            <div class="linha-tempo-ponto">
+                                <div class="linha-tempo-dot" style="background: var(--azul-principal);"></div>
+                                <div class="linha-tempo-texto">Fase 2<br>Compras</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: IMPACTO FINANCEIRO E CONCLUSÃO -->
+        <div class="slide slide-final" data-slide="8">
+            <div class="slide-final-titulo">Impacto Financeiro</div>
+
+            <div class="impacto-financeiro-box">
+                <div class="impacto-valor">R$ 3 MILHÕES</div>
+                <div class="impacto-label">Economizados</div>
+                <div class="impacto-sublabel">evitando contratação de empresa terceira</div>
+            </div>
+
+            <div class="boxes-impacto">
+                <div class="box-impacto">
+                    <div class="box-impacto-icone">🎯</div>
+                    <div class="box-impacto-texto">Zero custo de implementação</div>
+                </div>
+                <div class="box-impacto">
+                    <div class="box-impacto-icone">📈</div>
+                    <div class="box-impacto-texto">Ganhos operacionais contínuos</div>
+                </div>
+                <div class="box-impacto">
+                    <div class="box-impacto-icone">🔄</div>
+                    <div class="box-impacto-texto">Retorno imediato sobre investimento</div>
+                </div>
+            </div>
+
+            <div class="conclusao-box">
+                <div class="conclusao-titulo">
+                    Mais Eficiência • Mais Controle • Mais Qualidade
+                </div>
+                <div class="conclusao-sub">
+                    Base sólida para futuras automações
+                </div>
+            </div>
+
+            <div class="slide-final-footer">
+                Obrigado • Área de Materiais e Compras • 2024
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Navegação -->
+    <div class="navegacao">
+        <button class="nav-btn" id="btnAnterior" onclick="mudarSlide(-1)">◀</button>
+        <div class="slide-counter">
+            <span id="slideAtual">1</span> / <span id="totalSlides">8</span>
+        </div>
+        <button class="nav-btn" id="btnProximo" onclick="mudarSlide(1)">▶</button>
+    </div>
+
+    <!-- Indicadores laterais -->
+    <div class="indicadores" id="indicadores"></div>
+
+    <script>
+        let slideAtual = 1;
+        const totalSlides = 8;
+
+        // Criar indicadores
+        const indicadoresContainer = document.getElementById('indicadores');
+        for (let i = 1; i <= totalSlides; i++) {
+            const indicador = document.createElement('div');
+            indicador.className = 'indicador' + (i === 1 ? ' active' : '');
+            indicador.onclick = () => irParaSlide(i);
+            indicadoresContainer.appendChild(indicador);
+        }
+
+        function atualizarSlides() {
+            document.querySelectorAll('.slide').forEach(slide => {
+                slide.classList.remove('active');
+            });
+
+            document.querySelector(`[data-slide="${slideAtual}"]`).classList.add('active');
+            document.getElementById('slideAtual').textContent = slideAtual;
+            document.getElementById('btnAnterior').disabled = slideAtual === 1;
+            document.getElementById('btnProximo').disabled = slideAtual === totalSlides;
+
+            document.querySelectorAll('.indicador').forEach((ind, index) => {
+                ind.classList.toggle('active', index + 1 === slideAtual);
+            });
+        }
+
+        function mudarSlide(direcao) {
+            const novoSlide = slideAtual + direcao;
+            if (novoSlide >= 1 && novoSlide <= totalSlides) {
+                slideAtual = novoSlide;
+                atualizarSlides();
+            }
+        }
+
+        function irParaSlide(numero) {
+            slideAtual = numero;
+            atualizarSlides();
+        }
+
+        // Navegação por teclado
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                mudarSlide(1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                e.preventDefault();
+                mudarSlide(-1);
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                irParaSlide(1);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                irParaSlide(totalSlides);
+            }
+        });
+
+        // Touch/swipe para mobile
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let touchEndX = 0;
+        let touchEndY = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+            touchStartY = e.changedTouches[0].screenY;
+        }, { passive: true });
+
+        document.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        }, { passive: true });
+
+        function handleSwipe() {
+            const diffX = touchStartX - touchEndX;
+            const diffY = touchStartY - touchEndY;
+
+            // Verificar se é swipe horizontal (maior que vertical)
+            if (Math.abs(diffX) > Math.abs(diffY) && Math.abs(diffX) > 50) {
+                if (diffX > 0) {
+                    mudarSlide(1); // Swipe left - próximo
+                } else {
+                    mudarSlide(-1); // Swipe right - anterior
+                }
+            }
+        }
+
+        // Prevenir zoom em mobile
+        document.addEventListener('gesturestart', (e) => e.preventDefault());
+        document.addEventListener('gesturechange', (e) => e.preventDefault());
+        document.addEventListener('gestureend', (e) => e.preventDefault());
+
+        // Ajustar altura em mobile (address bar)
+        function ajustarAltura() {
+            const vh = window.innerHeight * 0.01;
+            document.documentElement.style.setProperty('--vh', `${vh}px`);
+        }
+
+        window.addEventListener('resize', ajustarAltura);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(ajustarAltura, 100);
+        });
+        ajustarAltura();
+
+        // Inicializar
+        atualizarSlides();
+    </script>
+</body>
+</html>
